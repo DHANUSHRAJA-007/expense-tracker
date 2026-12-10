@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Categories — FinLedger{% endblock %}
+{% block page_title %}Categories{% endblock %}
+{% block page_subtitle %}Manage default and custom income & expense categories{% endblock %}
+
+{% block content %}
+<!-- Add Custom Category Form -->
+<section class="card mb-24">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fa-solid fa-folder-plus text-success"></i> Add Custom Category</h2>
+  </div>
+  <div class="card-body">
+    <form id="categoryForm" class="filter-bar">
+      <div class="filter-item search-item">
+        <label for="catName" class="form-label">Category Name</label>
+        <input type="text" id="catName" class="form-control" maxlength="50" placeholder="e.g., Subscriptions, Investments" required />
+      </div>
+
+      <div class="filter-item">
+        <label for="catType" class="form-label">Category Type</label>
+        <select id="catType" class="form-control" required>
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </div>
+
+      <div>
+        <button type="submit" class="btn btn-success" id="addCategoryBtn">
+          <i class="fa-solid fa-plus"></i> Add Category
+        </button>
+      </div>
+    </form>
+    <div id="catFormError" class="form-error" hidden></div>
+  </div>
+</section>
+
+<!-- Income & Expense Category Lists -->
+<section class="categories-grid">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-arrow-trend-up text-success"></i> Income Categories</h2>
+      <span id="incomeCatCount" class="badge badge-income">0</span>
+    </div>
+    <div class="card-body">
+      <div id="incomeCatLoading" class="state-box">
+        <i class="fa-solid fa-spinner fa-spin"></i>
+        <p>Loading income categories...</p>
+      </div>
+      <ul id="incomeCatList" class="category-list" hidden></ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-arrow-trend-down text-danger"></i> Expense Categories</h2>
+      <span id="expenseCatCount" class="badge badge-expense">0</span>
+    </div>
+    <div class="card-body">
+      <div id="expenseCatLoading" class="state-box">
+        <i class="fa-solid fa-spinner fa-spin"></i>
+        <p>Loading expense categories...</p>
+      </div>
+      <ul id="expenseCatList" class="category-list" hidden></ul>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/categories.js') }}"></script>
+{% endblock %}

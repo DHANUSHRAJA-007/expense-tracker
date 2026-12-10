@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — FinLedger{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Real-time overview of your income, expenses, and cash flow{% endblock %}
+
+{% block topbar_actions %}
+<button id="quickAddBtn" class="btn btn-success">
+  <i class="fa-solid fa-plus"></i> Add Transaction
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- Summary KPI Cards -->
+<section class="kpi-grid" aria-label="Financial Summary">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Total Income</div>
+      <div id="kpiIncome" class="kpi-value income">$0.00</div>
+    </div>
+    <div class="kpi-icon green">
+      <i class="fa-solid fa-arrow-trend-up"></i>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Total Expenses</div>
+      <div id="kpiExpenses" class="kpi-value expense">$0.00</div>
+    </div>
+    <div class="kpi-icon red">
+      <i class="fa-solid fa-arrow-trend-down"></i>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Current Balance</div>
+      <div id="kpiBalance" class="kpi-value">$0.00</div>
+    </div>
+    <div class="kpi-icon navy">
+      <i class="fa-solid fa-scale-balanced"></i>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Transactions</div>
+      <div id="kpiCount" class="kpi-value">0</div>
+    </div>
+    <div class="kpi-icon amber">
+      <i class="fa-solid fa-receipt"></i>
+    </div>
+  </div>
+</section>
+
+<!-- Charts Row -->
+<section class="charts-grid">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-chart-column text-success"></i> Monthly Income vs Expense</h2>
+    </div>
+    <div class="card-body">
+      <div id="monthlyChartWrapper" class="chart-container">
+        <canvas id="monthlyComparisonChart"></canvas>
+      </div>
+      <div id="monthlyChartEmpty" class="state-box" hidden>
+        <i class="fa-solid fa-chart-column"></i>
+        <h3>No monthly data yet</h3>
+        <p>Add your first income or expense transaction to see monthly trends.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-chart-pie text-success"></i> Expense by Category</h2>
+    </div>
+    <div class="card-body">
+      <div id="categoryChartWrapper" class="chart-container">
+        <canvas id="categoryPieChart"></canvas>
+      </div>
+      <div id="categoryChartEmpty" class="state-box" hidden>
+        <i class="fa-solid fa-chart-pie"></i>
+        <h3>No expenses recorded</h3>
+        <p>Expense distribution will appear here once you add expense entries.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Recent Transactions -->
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Recent Transactions</h2>
+    <a href="{{ url_for('pages.transactions') }}" class="btn btn-secondary btn-sm">
+      View All <i class="fa-solid fa-arrow-right"></i>
+    </a>
+  </div>
+  <div id="recentLoading" class="state-box">
+    <i class="fa-solid fa-spinner fa-spin"></i>
+    <p>Loading dashboard data...</p>
+  </div>
+  <div id="recentEmpty" class="state-box" hidden>
+    <i class="fa-solid fa-inbox"></i>
+    <h3>No transactions yet</h3>
+    <p>Click "Add Transaction" above to record your first income or expense.</p>
+  </div>
+  <div id="recentTableWrapper" class="table-responsive" hidden>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th>Type</th>
+          <th class="text-right">Amount</th>
+        </tr>
+      </thead>
+      <tbody id="recentTransactionsBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Quick Add Transaction Modal -->
+<div id="quickTxModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="quickTxModalTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="quickTxModalTitle"><i class="fa-solid fa-plus-circle text-success"></i> Add Transaction</h2>
+      <button type="button" class="icon-btn" id="closeQuickTxModal" aria-label="Close modal">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <form id="quickTxForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label class="form-label">Transaction Type</label>
+            <div class="type-toggle">
+              <label class="type-option">
+                <input type="radio" name="type" value="expense" checked />
+                <span><i class="fa-solid fa-minus-circle"></i> Expense</span>
+              </label>
+              <label class="type-option">
+                <input type="radio" name="type" value="income" />
+                <span><i class="fa-solid fa-plus-circle"></i> Income</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="quickAmount" class="form-label">Amount ($)</label>
+            <input type="number" id="quickAmount" name="amount" class="form-control" step="0.01" min="0.01" placeholder="0.00" required />
+          </div>
+
+          <div class="form-group">
+            <label for="quickDate" class="form-label">Date</label>
+            <input type="date" id="quickDate" name="date" class="form-control" required />
+          </div>
+
+          <div class="form-group full-width">
+            <label for="quickCategory" class="form-label">Category</label>
+            <select id="quickCategory" name="category" class="form-control" required></select>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="quickDescription" class="form-label">Description</label>
+            <input type="text" id="quickDescription" name="description" class="form-control" maxlength="250" placeholder="e.g., Grocery shopping, Monthly salary" />
+          </div>
+        </div>
+        <div id="quickTxError" class="form-error" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancelQuickTxBtn">Cancel</button>
+        <button type="submit" class="btn btn-success" id="saveQuickTxBtn">Save Transaction</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

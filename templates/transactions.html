@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions — FinLedger{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+{% block page_subtitle %}Add, search, filter, sort, edit, and manage all your records{% endblock %}
+
+{% block topbar_actions %}
+<button id="addTransactionBtn" class="btn btn-success">
+  <i class="fa-solid fa-plus"></i> Add Transaction
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- Search & Filters Card -->
+<section class="card mb-20">
+  <div class="card-body">
+    <div class="filter-bar">
+      <div class="filter-item search-item">
+        <label for="searchInput" class="form-label">Search</label>
+        <div class="input-with-icon">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="searchInput" class="form-control" placeholder="Search description or category..." />
+        </div>
+      </div>
+
+      <div class="filter-item">
+        <label for="filterType" class="form-label">Type</label>
+        <select id="filterType" class="form-control">
+          <option value="">All Types</option>
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label for="filterCategory" class="form-label">Category</label>
+        <select id="filterCategory" class="form-control">
+          <option value="">All Categories</option>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label for="filterStartDate" class="form-label">From Date</label>
+        <input type="date" id="filterStartDate" class="form-control" />
+      </div>
+
+      <div class="filter-item">
+        <label for="filterEndDate" class="form-label">To Date</label>
+        <input type="date" id="filterEndDate" class="form-control" />
+      </div>
+
+      <div class="filter-item">
+        <label for="sortSelect" class="form-label">Sort By</label>
+        <select id="sortSelect" class="form-control">
+          <option value="date:desc">Date (Newest)</option>
+          <option value="date:asc">Date (Oldest)</option>
+          <option value="amount:desc">Amount (High → Low)</option>
+          <option value="amount:asc">Amount (Low → High)</option>
+        </select>
+      </div>
+
+      <div>
+        <button id="resetFiltersBtn" type="button" class="btn btn-secondary">
+          <i class="fa-solid fa-rotate-left"></i> Reset
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Transactions Table Card -->
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fa-solid fa-list"></i> All Transactions</h2>
+    <span id="txCountBadge" class="badge badge-neutral">0 records</span>
+  </div>
+
+  <div id="txLoading" class="state-box">
+    <i class="fa-solid fa-spinner fa-spin"></i>
+    <p>Loading transactions...</p>
+  </div>
+
+  <div id="txEmpty" class="state-box" hidden>
+    <i class="fa-solid fa-folder-open"></i>
+    <h3>No matching transactions</h3>
+    <p>Try adjusting your filters or click "Add Transaction" to create one.</p>
+  </div>
+
+  <div id="txTableWrapper" class="table-responsive" hidden>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="sortable" data-sort="date">Date <i class="fa-solid fa-sort"></i></th>
+          <th>Type</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th class="text-right sortable" data-sort="amount">Amount <i class="fa-solid fa-sort"></i></th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="transactionsBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Add / Edit Transaction Modal -->
+<div id="txModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="txModalTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="txModalTitle">Add Transaction</h2>
+      <button type="button" class="icon-btn" id="closeTxModal" aria-label="Close modal">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <form id="txForm">
+      <input type="hidden" id="txId" />
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label class="form-label">Transaction Type</label>
+            <div class="type-toggle">
+              <label class="type-option">
+                <input type="radio" name="txType" value="expense" checked />
+                <span><i class="fa-solid fa-minus-circle"></i> Expense</span>
+              </label>
+              <label class="type-option">
+                <input type="radio" name="txType" value="income" />
+                <span><i class="fa-solid fa-plus-circle"></i> Income</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="txAmount" class="form-label">Amount ($)</label>
+            <input type="number" id="txAmount" class="form-control" step="0.01" min="0.01" placeholder="0.00" required />
+          </div>
+
+          <div class="form-group">
+            <label for="txDate" class="form-label">Transaction Date</label>
+            <input type="date" id="txDate" class="form-control" required />
+          </div>
+
+          <div class="form-group full-width">
+            <label for="txCategory" class="form-label">Category</label>
+            <select id="txCategory" class="form-control" required></select>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="txDescription" class="form-label">Description</label>
+            <input type="text" id="txDescription" class="form-control" maxlength="250" placeholder="Optional note about this transaction" />
+          </div>
+        </div>
+        <div id="txFormError" class="form-error" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancelTxBtn">Cancel</button>
+        <button type="submit" class="btn btn-success" id="saveTxBtn">Save Transaction</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/transactions.js') }}"></script>
+{% endblock %}
